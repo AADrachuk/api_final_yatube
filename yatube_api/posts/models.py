@@ -1,7 +1,12 @@
 from django.contrib.auth import get_user_model  # type: ignore
 from django.db import models  # type: ignore
 
-from posts.constants import SLUG_MAX_CHAR_LENGTH, TITLE_MAX_CHAR_LENGTH
+from posts.constants import (
+    TEXT_SHORT,
+    TITLE_MAX_CHAR_LENGTH,
+    TITLE_SHORT_CHAR_LENGTH,
+    SLUG_MAX_CHAR_LENGTH,
+)
 
 
 User = get_user_model()
@@ -12,20 +17,24 @@ class Group(models.Model):
     slug = models.SlugField(max_length=SLUG_MAX_CHAR_LENGTH, unique=True)
     description = models.TextField()
 
+    class Meta:
+        default_related_name = 'groups'
+        ordering = ('title',)
+
     def __str__(self):
-        return self.title
+        return self.title[:TITLE_SHORT_CHAR_LENGTH]
 
 
 class Post(models.Model):
     text = models.TextField()
     pub_date = models.DateTimeField(
         'Дата публикации',
-        auto_now_add=True
+        auto_now_add=True,
+        db_index=True,
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='posts'
     )
     image = models.ImageField(
         upload_to='posts/',
@@ -37,31 +46,41 @@ class Post(models.Model):
         blank=True,
         null=True,
         on_delete=models.SET_NULL,
-        related_name='posts',
         verbose_name='Сообщество',
     )
 
+    class Meta:
+        default_related_name = 'posts'
+        ordering = ('-pub_date',)
+
     def __str__(self):
-        return self.text
+        return self.text[:TITLE_SHORT_CHAR_LENGTH]
 
 
 class Comment(models.Model):
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='comments'
     )
     post = models.ForeignKey(
         Post,
         on_delete=models.CASCADE,
-        related_name='comments'
     )
     text = models.TextField()
     created = models.DateTimeField(
         'Дата добавления',
         auto_now_add=True,
-        db_index=True
+        db_index=True,
     )
+
+    class Meta:
+        default_related_name = 'comments'
+        ordering = ('created',)
+
+    def __str__(self):
+        return (
+            f'{self.author}: {self.text[:TEXT_SHORT]} (к посту "{self.post}")'
+        )
 
 
 class Follow(models.Model):
@@ -81,6 +100,7 @@ class Follow(models.Model):
     class Meta:
         verbose_name = 'Подписка',
         verbose_name_plural = 'Подписки',
+        default_related_name = 'follower'
         constraints = (
             models.UniqueConstraint(
                 fields=('user', 'following'),

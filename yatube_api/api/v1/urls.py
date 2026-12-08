@@ -1,10 +1,5 @@
 from django.urls import include, path  # type: ignore
 from rest_framework import routers  # type: ignore
-from rest_framework_simplejwt.views import (  # type: ignore
-    TokenObtainPairView,
-    TokenRefreshView,
-    TokenVerifyView
-)
 
 from api.v1 import views
 
@@ -19,8 +14,6 @@ router_v1.register(
 )
 
 urlpatterns = [
-    path('jwt/create/', TokenObtainPairView.as_view(), name='jwt_create'),
-    path('jwt/refresh/', TokenRefreshView.as_view(), name='jwt_refresh'),
-    path('jwt/verify/', TokenVerifyView.as_view(), name='jwt_verify'),
     path('', include(router_v1.urls)),
+    path('', include('djoser.urls.jwt')),
 ]

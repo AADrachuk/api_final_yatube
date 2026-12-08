@@ -13,16 +13,15 @@ class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = Post
         fields = ('id', 'text', 'author', 'pub_date', 'image', 'group')
-        read_only_fields = ('author',)
 
 
 class CommentSerializer(serializers.ModelSerializer):
     author = SlugRelatedField(slug_field='username', read_only=True)
+    post = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Comment
         fields = ('id', 'author', 'post', 'text', 'created')
-        read_only_fields = ('author', 'post')
 
 
 class GroupSerializer(serializers.ModelSerializer):
@@ -52,16 +51,17 @@ class FollowSerializer(serializers.ModelSerializer):
             'user',
         )
 
-    def validate(self, data):
-        if data['user'] == data['following']:
+    def validate_following(self, value):
+        user = self.context['request'].user
+        if user == value:
             raise serializers.ValidationError(
                 'Нельзя подписаться на самого себя!',
             )
         if Follow.objects.filter(
-            user=data['user'],
-            following=data['following']
+            user=user,
+            following=value
         ).exists():
             raise serializers.ValidationError(
                 'Вы уже подписаны на этого автора!'
             )
-        return data
+        return value
